@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CryptoLab — Laboratório de Criptografia | SENAI 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">CryptoLab</div>
+        <div class="brand-sub">Laboratório de Criptografia • SENAI 2026 • Desenvolvedor: <strong>Kauã</strong></div>
+      </div>
+    </div>
+    <div class="pill-group">
+      <span class="pill"><span class="pill-dot"></span> Web Crypto API Ativa</span>
+      <span class="pill">AES-256-GCM</span>
+      <span class="pill">RSA-2048-OAEP</span>
+    </div>
+  </header>
+
+  <div class="container">
+    <nav class="nav-tabs">
+      <button class="nav-btn active" onclick="switchTab('tab-aes', this)">1. Simétrica (AES)</button>
+      <button class="nav-btn" onclick="switchTab('tab-rsa', this)">2. Assimétrica (RSA)</button>
+      <button class="nav-btn" onclick="switchTab('tab-eve', this)">3. Segurança (Eve)</button>
+      <button class="nav-btn" onclick="switchTab('tab-hybrid', this)">4. Híbrida (AES + RSA)</button>
+      <button class="nav-btn" onclick="switchTab('tab-bench', this)">5. Gráficos (Anexo I)</button>
+    </nav>
+
+    <!-- MÓDULO 1: SIMÉTRICA -->
+    <section id="tab-aes" class="panel active">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Criptografia Simétrica — AES-GCM (256 bits)</h2>
+            <p class="card-desc">A mesma chave secreta é utilizada para criptografar e descriptografar. O modo GCM garante confidencialidade e integridade autenticada.</p>
+          </div>
+          <span class="pill">Padrão NIST FIPS 197</span>
+        </div>
+
+        <div class="pipeline">
+          <div class="step-node">Texto Plano</div>
+          <span class="step-arrow">&rarr;</span>
+          <div class="step-node">Chave Secreta 256-bit</div>
+          <span class="step-arrow">&rarr;</span>
+          <div class="step-node">Ciphertext + IV (96-bit)</div>
+          <span class="step-arrow">&rarr;</span>
+          <div class="step-node">Mesma Chave</div>
+          <span class="step-arrow">&rarr;</span>
+          <div class="step-node">Texto Original</div>
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <label>1. Mensagem Original (Plaintext)</label>
+            <span class="char-counter" id="aes-count">0 caracteres</span>
+          </div>
+          <textarea id="aes-msg" oninput="updateCount('aes-msg', 'aes-count')">Relatório Confidencial SENAI: Credenciais do servidor de produção = Admin@2026#Sec!</textarea>
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <label>2. Chave Secreta Compartilhada (Hexadecimal 64 chars / 256 bits)</label>
+            <button class="btn-ghost" onclick="copyText('aes-key')">Copiar Chave</button>
+          </div>
+          <input type="text" id="aes-key" placeholder="Clique em 'Gerar Chave Aleatória' ou insira 64 dígitos hexadecimais..." />
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="gerarChaveAES()">Gerar Chave Aleatória</button>
+          <button class="btn btn-emerald" onclick="criptografarAES()">Criptografar Mensagem</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <div class="field-header">
+              <label>3. Conteúdo Criptografado (IV + Ciphertext Base64)</label>
+              <button class="btn-ghost" onclick="copyText('aes-cipher')">Copiar</button>
+            </div>
+            <textarea id="aes-cipher" readonly placeholder="O resultado criptografado aparecerá aqui..."></textarea>
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label>4. Chave para Descriptografar (altere 1 caractere para simular erro)</label>
+            </div>
+            <textarea id="aes-key-dec" placeholder="Cole a chave secreta correspondente..."></textarea>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-amber" onclick="descriptografarAES()">Descriptografar Conteúdo</button>
+        </div>
+
+        <div id="aes-console" class="console-box">
+          <span class="status-tag">INFO</span>
+          <div>Pronto. Gere uma chave secreta e clique em <strong>Criptografar Mensagem</strong>.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÓDULO 2: ASSIMÉTRICA -->
+    <section id="tab-rsa" class="panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Criptografia Assimétrica — Alice e Bob (RSA-OAEP 2048 + SHA-256)</h2>
+            <p class="card-desc">Comunicação segura sem compartilhamento prévio de segredo: Alice criptografa com a Chave Pública de Bob; apenas Bob descriptografa com sua Chave Privada.</p>
+          </div>
+          <span class="pill">Assimetria Matemática</span>
+        </div>
+
+        <div class="pipeline">
+          <div class="step-node">Bob gera Par de Chaves</div>
+          <span class="step-arrow">&rarr;</span>
+          <div class="step-node">Publica Chave Pública</div>
+          <span class="step-arrow">&rarr;</span>
+          <div class="step-node">Alice Criptografa com Pública</div>
+          <span class="step-arrow">&rarr;</span>
+          <div class="step-node">Bob Descriptografa com Privada</div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="gerarParRSA()">1. Gerar Par de Chaves RSA-2048 para Bob</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <div class="field-header">
+              <label>Chave Pública de Bob (Pode ser compartilhada)</label>
+              <button class="btn-ghost" onclick="copyText('rsa-pub')">Copiar</button>
+            </div>
+            <textarea id="rsa-pub" readonly placeholder="-----BEGIN PUBLIC KEY-----"></textarea>
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label>Chave Privada de Bob (Sigilosa — Nunca compartilhar)</label>
+              <button class="btn-ghost" onclick="copyText('rsa-priv')">Copiar</button>
+            </div>
+            <textarea id="rsa-priv" readonly placeholder="-----BEGIN PRIVATE KEY-----"></textarea>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>2. Mensagem de Alice para Bob (máx. ~190 bytes no bloco RSA-2048):</label>
+          <input type="text" id="rsa-msg" value="Olá Bob! Aqui é a Alice. Código de validação da reunião: #SENAI-8842." />
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-emerald" onclick="criptografarRSA()">3. Alice Criptografa (Chave Pública de Bob)</button>
+        </div>
+
+        <div class="field">
+          <label>4. Pacote Criptografado Trafegando na Rede (Ciphertext RSA-OAEP):</label>
+          <textarea id="rsa-cipher" readonly placeholder="Aguardando criptografia de Alice..."></textarea>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-amber" onclick="descriptografarRSA(true)">5. Bob Descriptografa (Chave Privada Correta)</button>
+          <button class="btn btn-rose" onclick="descriptografarRSA(false)">Testar com Chave Privada Diferente (Inválida)</button>
+        </div>
+
+        <div id="rsa-console" class="console-box">
+          <span class="status-tag">INFO</span>
+          <div>Clique em <strong>Gerar Par de Chaves RSA-2048 para Bob</strong> para iniciar a simulação.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÓDULO 3: ATAQUE EVE -->
+    <section id="tab-eve" class="panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Demonstração de Segurança — Interceptação de Rede (Eve)</h2>
+            <p class="card-desc">Simula uma terceira pessoa (Eve) interceptando pacotes na rede. Ter acesso ao conteúdo criptografado não revela a informação original.</p>
+          </div>
+          <span class="pill">Confidencialidade</span>
+        </div>
+
+        <div class="field">
+          <label>Mensagem Original enviada por Alice:</label>
+          <input type="text" id="eve-orig" value="Ordem de Pagamento: R$ 75.400,00 para Conta Corporativa 9012-4." />
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="simularEve()">Transmitir pela Rede e Simular Interceptação</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>O que Eve consegue visualizar na rede (Dados Criptografados):</label>
+            <textarea id="eve-sniff" readonly placeholder="Tráfego interceptado..."></textarea>
+          </div>
+
+          <div class="field">
+            <label>Tentativa de descriptografia sem a chave correta e resultado:</label>
+            <textarea id="eve-attempt" readonly placeholder="Log da tentativa..."></textarea>
+          </div>
+        </div>
+
+        <div id="eve-console" class="console-box">
+          <span class="status-tag">INFO</span>
+          <div>Execute a transmissão para visualizar o comportamento diante de uma tentativa de acesso não autorizado.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÓDULO 4: CRIPTOGRAFIA HÍBRIDA -->
+    <section id="tab-hybrid" class="panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Criptografia Híbrida — Envelope Digital (AES-GCM + RSA-OAEP)</h2>
+            <p class="card-desc">Combinação prática dos dois métodos: AES criptografa mensagens extensas com alta velocidade e RSA protege apenas a chave AES de sessão.</p>
+          </div>
+          <span class="pill">Arquitetura TLS/HTTPS</span>
+        </div>
+
+        <div class="pipeline">
+          <div class="step-node">1. Gera Chave AES Aleatória</div>
+          <span class="step-arrow">&rarr;</span>
+          <div class="step-node">2. Cifra Mensagem com AES</div>
+          <span class="step-arrow">&rarr;</span>
+          <div class="step-node">3. Cifra Chave AES com RSA</div>
+          <span class="step-arrow">&rarr;</span>
+          <div class="step-node">4. Bob Recupera Chave e Texto</div>
+        </div>
+
+        <div class="field">
+          <label>Mensagem Grande de Alice para Bob:</label>
+          <textarea id="hyb-msg">Este documento contém múltiplos parágrafos de dados sensíveis corporativos. Como o algoritmo RSA possui limite de tamanho por bloco (190 bytes em RSA-2048 com SHA-256) e alto custo computacional, o CryptoLab gera uma chave AES-256 aleatória para criptografar rapidamente todo o texto, e utiliza a chave pública RSA de Bob exclusivamente para proteger a chave AES.</textarea>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-emerald" onclick="executarHibrida()">Executar Fluxo Híbrido Completo</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Chave AES Protegida com Chave Pública RSA de Bob:</label>
+            <textarea id="hyb-key" readonly></textarea>
+          </div>
+
+          <div class="field">
+            <label>Conteúdo Criptografado com AES-GCM:</label>
+            <textarea id="hyb-data" readonly></textarea>
+          </div>
+        </div>
+
+        <div id="hyb-console" class="console-box">
+          <span class="status-tag">INFO</span>
+          <div>Clique em <strong>Executar Fluxo Híbrido Completo</strong> para simular o envio e o recebimento.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÓDULO 5: GRÁFICOS & BENCHMARK (ANEXO I) -->
+    <section id="tab-bench" class="panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Gráficos e Análise Comparativa de Desempenho (Anexo I)</h2>
+            <p class="card-desc">Medição real em milissegundos (ms) utilizando mensagens de 50, 500 e 2.000 caracteres para comparação entre criptografia Simétrica e Assimétrica.</p>
+          </div>
+          <button class="btn btn-emerald" onclick="rodarBenchmark()">Executar Testes e Gerar Gráficos</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="chart-wrapper">
+            <h3 class="chart-title">Gráfico 1 — Comparação do Tempo de Execução</h3>
+            <p class="chart-subtitle">Tempo médio total (criptografia + descriptografia) entre Simétrica e Assimétrica nos testes realizados.</p>
+            <canvas id="chartComparison" height="190"></canvas>
+          </div>
+
+          <div class="chart-wrapper">
+            <h3 class="chart-title">Gráfico 2 — Tamanho da Mensagem e Tempo de Processamento</h3>
+            <p class="chart-subtitle">Variação do tempo de execução conforme o aumento do tamanho da mensagem (50, 500 e 2.000 caracteres).</p>
+            <canvas id="chartSize" height="190"></canvas>
+          </div>
+        </div>
+
+        <div class="analysis-box">
+          <h3>Explicação do Comportamento Observado</h3>
+          <p id="analysis-text">
+            Execute os testes acima para registrar os tempos reais. Na criptografia <strong>Simétrica (AES-GCM)</strong>, o tempo de processamento mantém-se extremamente baixo e praticamente constante mesmo quando a mensagem cresce de 50 para 2.000 caracteres, pois utiliza operações rápidas de substituição e permutação em blocos. Já na criptografia <strong>Assimétrica (RSA-OAEP)</strong>, o tempo de processamento é significativamente superior e cresce proporcionalmente ao tamanho da mensagem, pois exige exponenciação modular com chaves de 2048 bits e divisão dos dados em múltiplos blocos de até 190 bytes.
+          </p>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Tamanho da Mensagem</th>
+              <th>AES Criptografar</th>
+              <th>AES Descriptografar</th>
+              <th>RSA Criptografar</th>
+              <th>RSA Descriptografar</th>
+            </tr>
+          </thead>
+          <tbody id="bench-tbody">
+            <tr>
+              <td colspan="5" style="text-align:center; color: var(--text-secondary);">Clique em <strong>Executar Testes e Gerar Gráficos</strong> para medir e exibir os dados reais.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      CryptoLab — Desenvolvido por Kauã para Recuperação UC1 Cybersegurança • SENAI 2026
+    </footer>
+  </div>
+
+  <script>
+    const enc = new TextEncoder();
+    const dec = new TextDecoder();
+    const bufToB64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+    const b64ToBuf = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    const bufToHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+    const hexToBuf = hex => new Uint8Array(hex.match(/.{1,2}/g).map(b => parseInt(b, 16)));
+
+    function switchTab(panelId, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(panelId).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function updateCount(inputId, counterId) {
+      const len = document.getElementById(inputId).value.length;
+      document.getElementById(counterId).textContent = `${len} caracteres`;
+    }
+    updateCount('aes-msg', 'aes-count');
+
+    function copyText(id) {
+      const el = document.getElementById(id);
+      if (!el.value) return;
+      navigator.clipboard.writeText(el.value);
+    }
+
+    function logConsole(id, msg, type = '') {
+      const box = document.getElementById(id);
+      const label = type === 'success' ? 'OK' : type === 'error' ? 'ERRO' : 'INFO';
+      box.className = `console-box ${type}`;
+      box.innerHTML = `<span class="status-tag">${label}</span><div>${msg}</div>`;
+    }
+
+    // 1. AES-GCM
+    function gerarChaveAES() {
+      const raw = crypto.getRandomValues(new Uint8Array(32));
+      const hex = bufToHex(raw);
+      document.getElementById('aes-key').value = hex;
+      document.getElementById('aes-key-dec').value = hex;
+      logConsole('aes-console', 'Chave secreta AES-256 gerada aleatoriamente (64 caracteres hexadecimais).', 'success');
+    }
+
+    async function criptografarAES() {
+      try {
+        const msg = document.getElementById('aes-msg').value;
+        const hex = document.getElementById('aes-key').value.trim();
+        if (!/^[0-9a-fA-F]{64}$/.test(hex)) {
+          throw new Error('A chave deve conter exatamente 64 caracteres hexadecimais (256 bits).');
+        }
+        const key = await crypto.subtle.importKey('raw', hexToBuf(hex), { name: 'AES-GCM' }, false, ['encrypt']);
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(msg));
+
+        const combined = new Uint8Array(iv.length + cipher.byteLength);
+        combined.set(iv);
+        combined.set(new Uint8Array(cipher), iv.length);
+
+        document.getElementById('aes-cipher').value = bufToB64(combined);
+        logConsole('aes-console', 'Mensagem criptografada com sucesso usando AES-256-GCM.', 'success');
+      } catch (err) {
+        logConsole('aes-console', err.message, 'error');
+      }
+    }
+
+    async function descriptografarAES() {
+      try {
+        const b64 = document.getElementById('aes-cipher').value.trim();
+        const hex = document.getElementById('aes-key-dec').value.trim();
+        if (!b64) throw new Error('Criptografe uma mensagem primeiro.');
+        if (!/^[0-9a-fA-F]{64}$/.test(hex)) {
+          throw new Error('Chave inválida. São necessários 64 caracteres hexadecimais.');
+        }
+        const combined = b64ToBuf(b64);
+        const iv = combined.slice(0, 12);
+        const ciphertext = combined.slice(12);
+
+        const key = await crypto.subtle.importKey('raw', hexToBuf(hex), { name: 'AES-GCM' }, false, ['decrypt']);
+        const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
+        logConsole('aes-console', `Mensagem original recuperada: <strong>"${dec.decode(plain)}"</strong>`, 'success');
+      } catch (err) {
+        logConsole('aes-console', 'Falha na descriptografia. Chave secreta incorreta ou conteúdo adulterado.', 'error');
+      }
+    }
+
+    // 2. RSA-OAEP
+    let bobKeys = null;
+    let fakeKeys = null;
+
+    async function gerarParRSA() {
+      bobKeys = await crypto.subtle.generateKey(
+        { name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+        true, ['encrypt', 'decrypt']
+      );
+      fakeKeys = await crypto.subtle.generateKey(
+        { name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+        true, ['encrypt', 'decrypt']
+      );
+      const pubSpki = await crypto.subtle.exportKey('spki', bobKeys.publicKey);
+      const privPkcs8 = await crypto.subtle.exportKey('pkcs8', bobKeys.privateKey);
+
+      document.getElementById('rsa-pub').value = `-----BEGIN PUBLIC KEY-----
+${bufToB64(pubSpki)}
+-----END PUBLIC KEY-----`;
+      document.getElementById('rsa-priv').value = `-----BEGIN PRIVATE KEY-----
+${bufToB64(privPkcs8)}
+-----END PRIVATE KEY-----`;
+      logConsole('rsa-console', 'Par de chaves RSA-2048 gerado para Bob. A Chave Pública está pronta para uso por Alice.', 'success');
+    }
+
+    async function criptografarRSA() {
+      try {
+        if (!bobKeys) throw new Error('Gere primeiro o par de chaves de Bob.');
+        const msg = document.getElementById('rsa-msg').value;
+        const cipher = await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, bobKeys.publicKey, enc.encode(msg));
+        document.getElementById('rsa-cipher').value = bufToB64(cipher);
+        logConsole('rsa-console', 'Alice criptografou a mensagem com a Chave Pública de Bob.', 'success');
+      } catch (err) {
+        logConsole('rsa-console', 'Erro ao criptografar (verifique o limite de ~190 bytes do RSA-2048): ' + err.message, 'error');
+      }
+    }
+
+    async function descriptografarRSA(isValidKey) {
+      try {
+        const b64 = document.getElementById('rsa-cipher').value.trim();
+        if (!b64) throw new Error('Nenhuma mensagem criptografada disponível.');
+        const keyToUse = isValidKey ? bobKeys.privateKey : fakeKeys.privateKey;
+        const plain = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, keyToUse, b64ToBuf(b64));
+        logConsole('rsa-console', `Bob recuperou a mensagem com sua Chave Privada: <strong>"${dec.decode(plain)}"</strong>`, 'success');
+      } catch (err) {
+        logConsole('rsa-console', 'Acesso Negado. Uma chave privada diferente não consegue descriptografar o conteúdo.', 'error');
+      }
+    }
+
+    // 3. EVE ATTACK
+    async function simularEve() {
+      const orig = document.getElementById('eve-orig').value;
+      const realKey = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+      const eveKey = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+
+      const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, realKey, enc.encode(orig));
+      document.getElementById('eve-sniff').value = bufToB64(cipher);
+
+      try {
+        await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, eveKey, cipher);
+      } catch (e) {
+        document.getElementById('eve-attempt').value =
+          `[ALERTA DE SEGURANÇA - OperationError]
+Tentativa de descriptografia sem a chave correta rejeitada.
+Dados legíveis obtidos por Eve: 0 bytes.
+Status da Informação: Confidencial e protegida.`;
+        logConsole('eve-console', 'Eve interceptou o conteúdo criptografado, mas não obteve acesso à mensagem original.', 'success');
+      }
+    }
+
+    // 4. HÍBRIDA
+    async function executarHibrida() {
+      if (!bobKeys) await gerarParRSA();
+      const msg = document.getElementById('hyb-msg').value;
+
+      const aesSession = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+      const rawAes = await crypto.subtle.exportKey('raw', aesSession);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+
+      const encPayload = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesSession, enc.encode(msg));
+      const encSessionKey = await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, bobKeys.publicKey, rawAes);
+
+      document.getElementById('hyb-key').value = bufToB64(encSessionKey);
+      document.getElementById('hyb-data').value = bufToB64(encPayload);
+
+      const decRawAes = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, bobKeys.privateKey, encSessionKey);
+      const importedAes = await crypto.subtle.importKey('raw', decRawAes, { name: 'AES-GCM' }, false, ['decrypt']);
+      const decPayload = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, importedAes, encPayload);
+
+      logConsole('hyb-console', `Bob recuperou a chave AES via RSA e descriptografou a mensagem completa: <strong>"${dec.decode(decPayload).slice(0, 90)}..."</strong>`, 'success');
+    }
+
+    // 5. BENCHMARK & GRÁFICOS (ANEXO I)
+    let chart1Obj = null;
+    let chart2Obj = null;
+
+    async function rodarBenchmark() {
+      if (!bobKeys) await gerarParRSA();
+      const sizes = [50, 500, 2000];
+      const aesEnc = [], aesDec = [], rsaEnc = [], rsaDec = [];
+      const aesTotal = [], rsaTotal = [];
+      const tbody = document.getElementById('bench-tbody');
+      tbody.innerHTML = '';
+
+      const aesKey = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+
+      for (const size of sizes) {
+        const bytes = enc.encode('X'.repeat(size));
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+
+        let t0 = performance.now();
+        const cAes = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, bytes);
+        let t1 = performance.now();
+        const tAesEnc = +(t1 - t0).toFixed(3);
+
+        t0 = performance.now();
+        await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, cAes);
+        t1 = performance.now();
+        const tAesDec = +(t1 - t0).toFixed(3);
+
+        const chunks = [];
+        t0 = performance.now();
+        for (let i = 0; i < bytes.length; i += 190) {
+          chunks.push(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, bobKeys.publicKey, bytes.slice(i, i + 190)));
+        }
+        t1 = performance.now();
+        const tRsaEnc = +(t1 - t0).toFixed(3);
+
+        t0 = performance.now();
+        for (const ch of chunks) {
+          await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, bobKeys.privateKey, ch);
+        }
+        t1 = performance.now();
+        const tRsaDec = +(t1 - t0).toFixed(3);
+
+        aesEnc.push(tAesEnc);
+        aesDec.push(tAesDec);
+        rsaEnc.push(tRsaEnc);
+        rsaDec.push(tRsaDec);
+
+        aesTotal.push(+(tAesEnc + tAesDec).toFixed(3));
+        rsaTotal.push(+(tRsaEnc + tRsaDec).toFixed(3));
+
+        tbody.innerHTML += `
+          <tr>
+            <td><strong>${size} caracteres</strong></td>
+            <td><span class="tag-fast">${tAesEnc} ms</span></td>
+            <td><span class="tag-fast">${tAesDec} ms</span></td>
+            <td><span class="tag-slow">${tRsaEnc} ms</span></td>
+            <td><span class="tag-slow">${tRsaDec} ms</span></td>
+          </tr>`;
+      }
+
+      // Média geral Simétrica vs Assimétrica (Gráfico 1 do Anexo I)
+      const avgAesEnc = +(aesEnc.reduce((a, b) => a + b, 0) / aesEnc.length).toFixed(3);
+      const avgAesDec = +(aesDec.reduce((a, b) => a + b, 0) / aesDec.length).toFixed(3);
+      const avgRsaEnc = +(rsaEnc.reduce((a, b) => a + b, 0) / rsaEnc.length).toFixed(3);
+      const avgRsaDec = +(rsaDec.reduce((a, b) => a + b, 0) / rsaDec.length).toFixed(3);
+
+      const ctx1 = document.getElementById('chartComparison').getContext('2d');
+      if (chart1Obj) chart1Obj.destroy();
+      chart1Obj = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: ['Simétrica (AES-GCM)', 'Assimétrica (RSA-OAEP)'],
+          datasets: [
+            {
+              label: 'Criptografia (ms)',
+              data: [avgAesEnc, avgRsaEnc],
+              backgroundColor: '#3b82f6',
+              borderRadius: 6
+            },
+            {
+              label: 'Descriptografia (ms)',
+              data: [avgAesDec, avgRsaDec],
+              backgroundColor: '#38bdf8',
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { labels: { color: '#f8fafc', font: { family: 'Inter', weight: '600' } } }
+          },
+          scales: {
+            x: { ticks: { color: '#cbd5e1', font: { weight: '600' } }, grid: { color: 'rgba(148,163,184,0.1)' } },
+            y: {
+              beginAtZero: true,
+              ticks: { color: '#94a3b8', callback: value => value + ' ms' },
+              grid: { color: 'rgba(148,163,184,0.1)' }
+            }
+          }
+        }
+      });
+
+      // Gráfico 2 do Anexo I: Tamanho da mensagem vs Tempo de processamento
+      const ctx2 = document.getElementById('chartSize').getContext('2d');
+      if (chart2Obj) chart2Obj.destroy();
+      chart2Obj = new Chart(ctx2, {
+        type: 'line',
+        data: {
+          labels: ['50 caracteres', '500 caracteres', '2.000 caracteres'],
+          datasets: [
+            {
+              label: 'Simétrica — Total (ms)',
+              data: aesTotal,
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.2)',
+              borderWidth: 2.5,
+              tension: 0.25,
+              fill: true
+            },
+            {
+              label: 'Assimétrica — Total (ms)',
+              data: rsaTotal,
+              borderColor: '#f59e0b',
+              backgroundColor: 'rgba(245, 158, 11, 0.2)',
+              borderWidth: 2.5,
+              tension: 0.25,
+              fill: true
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { labels: { color: '#f8fafc', font: { family: 'Inter', weight: '600' } } }
+          },
+          scales: {
+            x: { ticks: { color: '#cbd5e1', font: { weight: '600' } }, grid: { color: 'rgba(148,163,184,0.1)' } },
+            y: {
+              beginAtZero: true,
+              ticks: { color: '#94a3b8', callback: value => value + ' ms' },
+              grid: { color: 'rgba(148,163,184,0.1)' }
+            }
+          }
+        }
+      });
+    }
+  </script>
+</body>
+</html>
